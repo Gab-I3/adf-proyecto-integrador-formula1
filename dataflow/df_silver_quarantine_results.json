@@ -43,7 +43,15 @@
 					"name": "source5"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_quarantine_results_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
 			"transformations": [
 				{
 					"name": "select1"
@@ -214,12 +222,43 @@
 				")) ~> derivedColumn2",
 				"derivedColumn2 split(quarantine_reason == 'VALID',",
 				"     disjoint: false) ~> split1@(ValidResults, QuarantineResults)",
-				"split1@QuarantineResults derive(raw_result_id = ERROR_FUNCTION(''),",
-				"          columna1 = ERROR_FUNCTION(''),",
-				"          columna2 = ERROR_FUNCTION(''),",
-				"          columna3 = ERROR_FUNCTION(''),",
-				"          columna4 = ERROR_FUNCTION(''),",
-				"          columna5 = ERROR_FUNCTION('')) ~> derivedColumn3"
+				"split1@QuarantineResults derive(raw_result_id = iif(isNull(resultId) || trim(resultId) == '', 'Unknown', left(trim(resultId), 30)),",
+				"          raw_race_id = iif(isNull(raceId) || trim(raceId) == '', 'Unknown', left(trim(raceId), 30)),",
+				"          raw_driver_id = iif(isNull(driverId) || trim(driverId) == '', 'Unknown', left(trim(driverId), 30)),",
+				"          raw_constructor_id = iif(isNull(constructorId) || trim(constructorId) == '', 'Unknown', left(trim(constructorId), 30)),",
+				"          raw_points = iif(isNull(points) || trim(points) == '', 'Unknown', left(trim(points), 30)),",
+				"          raw_status_id = iif(isNull(statusId) || trim(statusId) == '', 'Unknown', left(trim(statusId), 30)),",
+				"          quarantined_at = currentUTC()) ~> derivedColumn3",
+				"derivedColumn3 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          quarantine_id as long,",
+				"          raw_result_id as string,",
+				"          raw_race_id as string,",
+				"          raw_driver_id as string,",
+				"          raw_constructor_id as string,",
+				"          raw_points as string,",
+				"          quarantine_reason as string,",
+				"          {_source_file} as string,",
+				"          {_rejected_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          raw_result_id,",
+				"          raw_race_id,",
+				"          raw_driver_id,",
+				"          raw_constructor_id,",
+				"          raw_points,",
+				"          quarantine_reason,",
+				"          {_rejected_at} = quarantined_at",
+				"     )) ~> sink1"
 			]
 		}
 	}
