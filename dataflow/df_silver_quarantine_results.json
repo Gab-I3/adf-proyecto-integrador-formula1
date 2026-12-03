@@ -228,7 +228,8 @@
 				"          raw_constructor_id = iif(isNull(constructorId) || trim(constructorId) == '', 'Unknown', left(trim(constructorId), 30)),",
 				"          raw_points = iif(isNull(points) || trim(points) == '', 'Unknown', left(trim(points), 30)),",
 				"          raw_status_id = iif(isNull(statusId) || trim(statusId) == '', 'Unknown', left(trim(statusId), 30)),",
-				"          quarantined_at = currentUTC()) ~> derivedColumn3",
+				"          quarantined_at = currentUTC(),",
+				"          {_source_file} = 'results.csv') ~> derivedColumn3",
 				"derivedColumn3 sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
@@ -257,6 +258,7 @@
 				"          raw_constructor_id,",
 				"          raw_points,",
 				"          quarantine_reason,",
+				"          {_source_file},",
 				"          {_rejected_at} = quarantined_at",
 				"     )) ~> sink1"
 			]
