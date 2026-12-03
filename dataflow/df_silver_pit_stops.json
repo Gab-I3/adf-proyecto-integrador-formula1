@@ -75,6 +75,9 @@
 				},
 				{
 					"name": "lookup3"
+				},
+				{
+					"name": "derivedColumn3"
 				}
 			],
 			"scriptLines": [
@@ -174,10 +177,9 @@
 				"  isNull(duration_ms) || duration_ms <= 0, 'INVALID_DURATION',\r",
 				"  isNull(lkp_race_id), 'ORPHAN_RACE_ID',\r",
 				"  isNull(lkp_driver_id), 'ORPHAN_DRIVER_ID',\r",
-				"  isNull(lkp_res_constructor_id), 'ORPHAN_RESULT_CONSTRUCTOR',\r",
 				"  'VALID'\r",
 				")) ~> derivedColumn2",
-				"derivedColumn2 split(quarantine_reason == 'VALID',",
+				"derivedColumn3 split(quarantine_reason == 'VALID',",
 				"     disjoint: false) ~> split1@(ValidPitStops, QuarantinePitStops)",
 				"source4 select(mapColumn(",
 				"          lkp_res_race_id = race_id,",
@@ -191,6 +193,7 @@
 				"     multiple: false,",
 				"     pickup: 'any',",
 				"     broadcast: 'auto')~> lookup3",
+				"derivedColumn2 derive(constructor_id = coalesce(lkp_res_constructor_id, -1)) ~> derivedColumn3",
 				"split1@ValidPitStops sink(allowSchemaDrift: true,",
 				"     validateSchema: false,",
 				"     input(",
@@ -212,7 +215,7 @@
 				"     mapColumn(",
 				"          race_id = raceId,",
 				"          driver_id = driverId,",
-				"          constructor_id = lkp_res_constructor_id,",
+				"          constructor_id,",
 				"          stop_number,",
 				"          lap_number,",
 				"          duration_ms",
