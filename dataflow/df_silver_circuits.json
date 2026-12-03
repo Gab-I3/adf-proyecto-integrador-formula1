@@ -1,0 +1,48 @@
+{
+	"name": "df_silver_circuits",
+	"properties": {
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          circuitId as string,",
+				"          circuitRef as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as string,",
+				"          lng as string,",
+				"          alt as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(circuitId = toInteger(circuitId),",
+				"          circuitRef = ERROR_FUNCTION(''),",
+				"          name = ERROR_FUNCTION(''),",
+				"          location = ERROR_FUNCTION(''),",
+				"          country = ERROR_FUNCTION(''),",
+				"          lat = ERROR_FUNCTION(''),",
+				"          lng = ERROR_FUNCTION(''),",
+				"          alt = ERROR_FUNCTION('')) ~> derivedColumn1"
+			]
+		}
+	}
+}
