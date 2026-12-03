@@ -1,6 +1,9 @@
 {
 	"name": "df_silver_circuits",
 	"properties": {
+		"folder": {
+			"name": "silver"
+		},
 		"type": "MappingDataFlow",
 		"typeProperties": {
 			"sources": [
@@ -12,10 +15,21 @@
 					"name": "source1"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_circuits_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
 			"transformations": [
 				{
 					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
 				}
 			],
 			"scriptLines": [
@@ -35,13 +49,52 @@
 				"     isolationLevel: 'READ_UNCOMMITTED',",
 				"     format: 'table') ~> source1",
 				"source1 derive(circuitId = toInteger(circuitId),",
-				"          circuitRef = ERROR_FUNCTION(''),",
-				"          name = ERROR_FUNCTION(''),",
-				"          location = ERROR_FUNCTION(''),",
-				"          country = ERROR_FUNCTION(''),",
-				"          lat = ERROR_FUNCTION(''),",
-				"          lng = ERROR_FUNCTION(''),",
-				"          alt = ERROR_FUNCTION('')) ~> derivedColumn1"
+				"          circuitRef = trim(circuitRef),",
+				"          name = trim(name),",
+				"          location = trim(location),",
+				"          country = trim(country),",
+				"          lat = toDecimal(lat, 9, 6),",
+				"          lng = toDecimal(lng, 9, 6),",
+				"          alt = toInteger(alt)) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(circuitId),",
+				"     circuitRef = first(circuitRef),",
+				"          name = first(name),",
+				"          location = first(location),",
+				"          country = first(country),",
+				"          lat = first(lat),",
+				"          lng = first(lng),",
+				"          alt = first(alt),",
+				"          url = first(url)) ~> aggregate1",
+				"aggregate1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          circuit_id as integer,",
+				"          circuit_ref as string,",
+				"          name as string,",
+				"          location as string,",
+				"          country as string,",
+				"          lat as decimal(9,6),",
+				"          lng as decimal(9,6),",
+				"          alt as integer",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          circuit_id = circuitId,",
+				"          circuit_ref = circuitRef,",
+				"          name,",
+				"          location,",
+				"          country,",
+				"          lat,",
+				"          lng,",
+				"          alt",
+				"     )) ~> sink1"
 			]
 		}
 	}
