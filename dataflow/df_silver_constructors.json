@@ -1,0 +1,84 @@
+{
+	"name": "df_silver_constructors",
+	"properties": {
+		"folder": {
+			"name": "silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_constructors_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_constructors_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          constructorId as string,",
+				"          constructorRef as string,",
+				"          name as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(constructorId = toInteger(trim(constructorId)),",
+				"          constructorRef = lower(regexReplace(trim(constructorRef), '\\\\s+', '_')),",
+				"          name = initCap(regexReplace(trim(name), '\\\\s+', ' ')),",
+				"          nationality = iif(\r",
+				"  in(['', '\\\\N', 'N/A', 'NULL'], upper(trim(nationality))),\r",
+				"  'Unknown',\r",
+				"  initCap(regexReplace(trim(nationality), '\\\\s+', ' '))\r",
+				")) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(constructorId),",
+				"     constructorRef = first(constructorRef),",
+				"          name = first(name),",
+				"          nationality = first(nationality)) ~> aggregate1",
+				"aggregate1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          constructor_id as integer,",
+				"          constructor_ref as string,",
+				"          name as string,",
+				"          nationality as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          constructor_id = constructorId,",
+				"          constructor_ref = constructorRef,",
+				"          name,",
+				"          nationality",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}

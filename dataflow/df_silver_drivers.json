@@ -1,0 +1,111 @@
+{
+	"name": "df_silver_drivers",
+	"properties": {
+		"folder": {
+			"name": "silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_drivers_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "aggregate1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          driverId as string,",
+				"          driverRef as string,",
+				"          number as string,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as string,",
+				"          nationality as string,",
+				"          url as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(driverId = toInteger(trim(driverId)),",
+				"          driverRef = lower(regexReplace(trim(driverRef), '\\\\s+', '_')),",
+				"          number = iif(in(['', '\\\\N', 'N/A', 'NULL'], upper(trim(number))), toShort(0), coalesce(toShort(trim(number)), toShort(0))),",
+				"          code = iif(in(['', '\\\\N', 'N/A', 'NULL'], upper(trim(code))), 'UNK', upper(left(trim(code), 3))),",
+				"          forename = initCap(regexReplace(trim(forename), '\\\\s+', ' ')),",
+				"          surname = initCap(regexReplace(trim(surname), '\\\\s+', ' ')),",
+				"          dob = coalesce(\r",
+				"  toDate(trim(dob), 'yyyy-MM-dd'),\r",
+				"  toDate(trim(dob), 'dd/MM/yyyy'),\r",
+				"  toDate(trim(dob), 'yyyy/MM/dd'),\r",
+				"  toDate(trim(dob), 'dd-MMM-yyyy'),\r",
+				"  toDate(trim(dob), 'MM-dd-yyyy'),\r",
+				"  toDate('1900-01-01', 'yyyy-MM-dd')\r",
+				"),",
+				"          nationality = case(\r",
+				"  in(['', '\\\\N', 'N/A', 'NULL'], upper(trim(nationality))), 'Unknown',\r",
+				"  initCap(regexReplace(trim(nationality), '\\\\s+', ' ')) == 'Argentinian', 'Argentine',\r",
+				"  initCap(regexReplace(trim(nationality), '\\\\s+', ' '))\r",
+				")) ~> derivedColumn1",
+				"derivedColumn1 aggregate(groupBy(driverId),",
+				"     driverRef = first(driverRef),",
+				"          number = first(number),",
+				"          code = first(code),",
+				"          forename = first(forename),",
+				"          surname = first(surname),",
+				"          dob = first(dob),",
+				"          nationality = first(nationality)) ~> aggregate1",
+				"aggregate1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          driver_id as integer,",
+				"          driver_ref as string,",
+				"          number as integer,",
+				"          code as string,",
+				"          forename as string,",
+				"          surname as string,",
+				"          dob as date,",
+				"          nationality as string",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          driver_id = driverId,",
+				"          driver_ref = driverRef,",
+				"          number,",
+				"          code,",
+				"          forename,",
+				"          surname,",
+				"          dob,",
+				"          nationality",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
