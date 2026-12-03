@@ -239,7 +239,7 @@
 					"scripts": [
 						{
 							"type": "Query",
-							"text": "TRUNCATE TABLE [silver].[quarantine_pit_stops]\nTRUNCATE TABLE [silver].[pit_stops]\nTRUNCATE TABLE [silver].[quarantine_results]\nTRUNCATE TABLE [silver].[results]\nTRUNCATE TABLE [silver].[races]\nTRUNCATE TABLE [silver].[circuits]\nTRUNCATE TABLE [silver].[constructors]\nTRUNCATE TABLE [silver].[drivers]\nTRUNCATE TABLE [silver].[status]"
+							"text": "TRUNCATE TABLE [silver].[pit_stops]\nTRUNCATE TABLE [silver].[quarantine_results]\nTRUNCATE TABLE [silver].[results]\nTRUNCATE TABLE [silver].[races]\nTRUNCATE TABLE [silver].[circuits]\nTRUNCATE TABLE [silver].[constructors]\nTRUNCATE TABLE [silver].[drivers]\nTRUNCATE TABLE [silver].[status]"
 						}
 					],
 					"scriptBlockExecutionTimeout": "02:00:00"
