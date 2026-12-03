@@ -1,0 +1,125 @@
+{
+	"name": "df_silver_races",
+	"properties": {
+		"folder": {
+			"name": "silver"
+		},
+		"type": "MappingDataFlow",
+		"typeProperties": {
+			"sources": [
+				{
+					"dataset": {
+						"referenceName": "bronze_races_sql",
+						"type": "DatasetReference"
+					},
+					"name": "source1"
+				}
+			],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "silver_races_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
+			"transformations": [
+				{
+					"name": "derivedColumn1"
+				},
+				{
+					"name": "derivedColumn2"
+				},
+				{
+					"name": "aggregate1"
+				}
+			],
+			"scriptLines": [
+				"source(output(",
+				"          raceId as string,",
+				"          year as string,",
+				"          round as string,",
+				"          circuitId as string,",
+				"          name as string,",
+				"          date as string,",
+				"          time as string,",
+				"          url as string,",
+				"          fp1_date as string,",
+				"          fp1_time as string,",
+				"          fp2_date as string,",
+				"          fp2_time as string,",
+				"          fp3_date as string,",
+				"          fp3_time as string,",
+				"          quali_date as string,",
+				"          quali_time as string,",
+				"          sprint_date as string,",
+				"          sprint_time as string",
+				"     ),",
+				"     allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     isolationLevel: 'READ_UNCOMMITTED',",
+				"     format: 'table') ~> source1",
+				"source1 derive(raceId = toInteger(trim(raceId)),",
+				"          year = toShort(trim(year)),",
+				"          round = toInteger(trim(round)),",
+				"          circuitId = toInteger(trim(circuitId)),",
+				"          name = initCap(regexReplace(trim(name), '\\\\s+', ' ')),",
+				"          race_date = coalesce(\r",
+				"  toDate(trim(date), 'yyyy-MM-dd'),\r",
+				"  toDate(trim(date), 'dd/MM/yyyy'),\r",
+				"  toDate(trim(date), 'yyyy/MM/dd'),\r",
+				"  toDate(trim(date), 'dd-MMM-yyyy'),\r",
+				"  toDate(trim(date), 'MM-dd-yyyy'),\r",
+				"  toDate('1900-01-01', 'yyyy-MM-dd')\r",
+				")) ~> derivedColumn1",
+				"derivedColumn1 derive(race_time = coalesce(\r",
+				"  toTimestamp(\r",
+				"    concat(\r",
+				"      toString(race_date, 'yyyy-MM-dd'),\r",
+				"      ' ',\r",
+				"      iif(in(['', '\\\\N', 'N/A', 'NULL'], upper(trim(time))), '00:00:00', trim(time))\r",
+				"    ),\r",
+				"    'yyyy-MM-dd HH:mm:ss'\r",
+				"  ),\r",
+				"  toTimestamp('1900-01-01 00:00:00', 'yyyy-MM-dd HH:mm:ss')\r",
+				")) ~> derivedColumn2",
+				"derivedColumn2 aggregate(groupBy(raceId),",
+				"     year = first(year),",
+				"          round = first(round),",
+				"          circuitId = first(circuitId),",
+				"          name = first(name),",
+				"          race_date = first(race_date),",
+				"          race_time = first(race_time)) ~> aggregate1",
+				"aggregate1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          race_id as integer,",
+				"          year as integer,",
+				"          round as integer,",
+				"          circuit_id as integer,",
+				"          name as string,",
+				"          race_date as date,",
+				"          race_time as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_id = raceId,",
+				"          year,",
+				"          round,",
+				"          circuit_id = circuitId,",
+				"          name,",
+				"          race_date,",
+				"          race_time",
+				"     )) ~> sink1"
+			]
+		}
+	}
+}
