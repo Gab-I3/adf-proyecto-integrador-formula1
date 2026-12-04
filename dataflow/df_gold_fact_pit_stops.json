@@ -57,7 +57,15 @@
 					"name": "source7"
 				}
 			],
-			"sinks": [],
+			"sinks": [
+				{
+					"dataset": {
+						"referenceName": "gold_fact_pit_stops_sql",
+						"type": "DatasetReference"
+					},
+					"name": "sink1"
+				}
+			],
 			"transformations": [
 				{
 					"name": "select1"
@@ -88,6 +96,18 @@
 				},
 				{
 					"name": "lookup4"
+				},
+				{
+					"name": "lookup5"
+				},
+				{
+					"name": "lookup6"
+				},
+				{
+					"name": "filter1"
+				},
+				{
+					"name": "derivedColumn1"
 				}
 			],
 			"scriptLines": [
@@ -237,7 +257,65 @@
 				"lookup3, select3 lookup(driver_id == lkp_dim_driver_id,",
 				"     multiple: false,",
 				"     pickup: 'any',",
-				"     broadcast: 'auto')~> lookup4"
+				"     broadcast: 'auto')~> lookup4",
+				"lookup4, select4 lookup(constructor_id == lkp_dim_constructor_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup5",
+				"lookup5, select5 lookup(circuit_id_for_fact == lkp_dim_circuit_id,",
+				"     multiple: false,",
+				"     pickup: 'any',",
+				"     broadcast: 'auto')~> lookup6",
+				"lookup6 filter(!isNull(race_date_for_pit)",
+				"&& !isNull(circuit_id_for_fact)",
+				"&& !isNull(race_sk_gold)",
+				"&& !isNull(date_sk_gold)",
+				"&& !isNull(driver_sk_gold)",
+				"&& !isNull(constructor_sk_gold)",
+				"&& !isNull(circuit_sk_gold)",
+				"&& !isNull(duration_ms)",
+				"&& duration_ms > 0",
+				"&& stop_number >= 1",
+				"&& lap_number >= 1) ~> filter1",
+				"filter1 derive(duration_sec = toDecimal(\r",
+				"    toDouble(duration_ms) / 1000.0,\r",
+				"    8,\r",
+				"    3\r",
+				")) ~> derivedColumn1",
+				"derivedColumn1 sink(allowSchemaDrift: true,",
+				"     validateSchema: false,",
+				"     input(",
+				"          pit_stop_sk as long,",
+				"          race_sk as integer,",
+				"          date_sk as integer,",
+				"          driver_sk as integer,",
+				"          constructor_sk as integer,",
+				"          circuit_sk as integer,",
+				"          stop_number as integer,",
+				"          lap_number as integer,",
+				"          duration_ms as integer,",
+				"          duration_sec as decimal(8,3),",
+				"          {_loaded_at} as timestamp",
+				"     ),",
+				"     deletable:false,",
+				"     insertable:true,",
+				"     updateable:false,",
+				"     upsertable:false,",
+				"     format: 'table',",
+				"     skipDuplicateMapInputs: true,",
+				"     skipDuplicateMapOutputs: true,",
+				"     errorHandlingOption: 'stopOnFirstError',",
+				"     mapColumn(",
+				"          race_sk = race_sk_gold,",
+				"          date_sk = date_sk_gold,",
+				"          driver_sk = driver_sk_gold,",
+				"          constructor_sk = constructor_sk_gold,",
+				"          circuit_sk = circuit_sk_gold,",
+				"          stop_number,",
+				"          lap_number,",
+				"          duration_ms,",
+				"          duration_sec",
+				"     )) ~> sink1"
 			]
 		}
 	}
