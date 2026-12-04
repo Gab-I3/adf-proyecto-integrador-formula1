@@ -1,5 +1,5 @@
 {
-	"name": "gold_dim_circuito_sql",
+	"name": "gold_dim_circuit_sql",
 	"properties": {
 		"linkedServiceName": {
 			"referenceName": "dw_formula1",
